@@ -8,3 +8,6 @@ A private food diary for the iPhone Home Screen: scan a barcode, set the serving
 - After any change in `app/`, raise `VERSION` in `app/sw.js`, or phones keep the old one.
 
 Product data: [Open Food Facts](https://world.openfoodfacts.org), Open Database License. Basic foods: USDA FoodData Central. Barcode reader: [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), MIT License.
+
+Online: https://rickpersak.github.io/daily-label/ comes from the branch `gh-pages`, a copy of `app/`. To publish a change:
+`git branch -D gh-pages; git subtree split --prefix app -b gh-pages; git push origin main gh-pages`
