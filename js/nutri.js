@@ -109,9 +109,14 @@ export function findIn(list, query, nameOf = f => f.name, limit = 25) {
   const words = query.toLowerCase().split(/[^a-z0-9%]+/i).filter(Boolean); if (!words.length) return [];
   const one = w => w.length > 3 ? w.replace(/(ies|es|s)$/, '') : w, hits = [];
   for (const f of list) {
-    const name = nameOf(f).toLowerCase(), parts = name.split(/[^a-z0-9%]+/i); let score = name.length / 40, ok = true;
-    for (const w of words) { const at = parts.findIndex(p => p.startsWith(one(w))); if (at < 0) { ok = false; break; } score += at + (one(parts[at]) === one(w) ? 0 : 1.5); }
-    if (ok) hits.push([score - (/\b(raw|nfs)\b/.test(name) ? 0.6 : 0), f]);
+    const name = nameOf(f).toLowerCase(), parts = []; let score = name.length / 40, ok = true;
+    // The databases write "Fish, salmon, raw": a word that opens such a part counts almost like the first one.
+    name.split(',').forEach((seg, i) => seg.split(/[^a-z0-9%]+/i).filter(Boolean).forEach((p, j, all) => parts.push([p, i * 0.35 + j, all.length === 1])));
+    for (const w of words) {
+      let best = null; for (const [p, at, alone] of parts) if (p.startsWith(one(w))) { const v = at + (one(p) === one(w) ? 0 : 1.5) - (alone && p !== name ? 0.3 : 0); if (best == null || v < best) best = v; }
+      if (best == null) { ok = false; break; } score += best;
+    }
+    if (ok) hits.push([score - (/\b(raw|cooked|whole)$/.test(name) ? 0.4 : 0) - (words.length > 1 && name.startsWith(words.join(' ')) ? 0.5 : 0) - (parts.length === words.length ? 0.6 : 0), f]);
   }
   return hits.sort((a, b) => a[0] - b[0]).slice(0, limit).map(h => h[1]);
 }
